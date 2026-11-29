@@ -33,17 +33,27 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  String? _req(String? v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null;
+  String? _nameRule(String? v) {
+    final t = (v ?? '').trim();
+    if (t.isEmpty) return 'Wajib diisi';
+    if (t.length < 3) return 'Nama minimal 3 karakter';
+    return null;
+  }
 
   String? _emailRule(String? v) {
     final t = (v ?? '').trim();
     if (t.isEmpty) return 'Wajib diisi';
-    if (!t.contains('@') || !t.contains('.')) return 'Format email tidak valid';
+    if (!RegExp(r'^[\w.+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$').hasMatch(t)) {
+      return 'Format email tidak valid, contoh: nama@email.com';
+    }
     return null;
   }
 
   Future<void> _submit() async {
-    if (!_key.currentState!.validate()) return;
+    if (!_key.currentState!.validate()) {
+      toast(context, 'Periksa kembali isian yang bertanda merah.', error: true);
+      return;
+    }
     if (_register && !_agree) {
       toast(context, 'Setujui syarat dan ketentuan untuk mendaftar.', error: true);
       return;
@@ -104,7 +114,13 @@ class _AuthScreenState extends State<AuthScreen> {
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.10),
         hintStyle: const TextStyle(color: Colors.white60),
-        errorStyle: const TextStyle(color: err),
+        errorMaxLines: 2,
+        errorStyle: const TextStyle(
+          color: err,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+        ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: b(Colors.white38),
         enabledBorder: b(Colors.white38),
@@ -131,7 +147,7 @@ class _AuthScreenState extends State<AuthScreen> {
             TextFormField(
               style: const TextStyle(color: Colors.white),
               controller: _name,
-              validator: _req,
+              validator: _nameRule,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(hintText: 'Masukkan nama lengkap'),
             ),
@@ -153,7 +169,7 @@ class _AuthScreenState extends State<AuthScreen> {
               validator: (v) {
                 final t = (v ?? '').trim();
                 if (t.isEmpty) return 'Wajib diisi';
-                if (!RegExp(r'^(\+62|62|0)8[0-9]{7,12}$').hasMatch(t)) return 'Nomor HP tidak valid';
+                if (!RegExp(r'^(\+62|62|0)8[0-9]{7,12}$').hasMatch(t)) return 'Nomor HP tidak valid, contoh: 081234567890';
                 return null;
               },
               decoration: const InputDecoration(hintText: 'mis. 081234567890'),

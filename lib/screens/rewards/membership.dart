@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/repository.dart';
 import '../../models/membership_models.dart';
 import '../../models/models.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/widgets.dart';
 import 'reward_ui.dart';
 
@@ -1128,32 +1129,34 @@ class MembershipSuccessScreen extends StatelessWidget {
           top: 24,
           bottom: 32,
           children: [
-            Center(
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.elasticOut,
-                builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                child: Container(
-                  width: 84,
-                  height: 84,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: kGreen),
-                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 54),
-                ),
-              ),
-            ),
+            // Ruang ekstra di atas supaya konfeti tidak terpotong.
+            const SizedBox(height: 28),
+            // Centang tergambar bertahap + gelombang + konfeti (SuccessBurst).
+            const Center(child: SuccessBurst(size: 96, color: kGreen)),
             const SizedBox(height: 18),
             Center(
-              child: Text(order.renewal ? 'Membership Diperpanjang!' : 'Membership Aktif!',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kGreen)),
+              child: FadeSlideIn(
+                delay: const Duration(milliseconds: 550),
+                dy: 14,
+                child: Text(order.renewal ? 'Membership Diperpanjang!' : 'Membership Aktif!',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kGreen)),
+              ),
             ),
             const SizedBox(height: 22),
             TwoPane(
               left: [
-                if (cur != null) MembershipCard(m: cur, holder: app.user ?? ''),
+                if (cur != null)
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 750),
+                    dy: 26,
+                    child: MembershipCard(m: cur, holder: app.user ?? ''),
+                  ),
               ],
               right: [
-                Panel(
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 900),
+                  dy: 22,
+                  child: Panel(
                   child: Column(children: [
                     kv('No. Transaksi', order.trx, bold: true),
                     kv('Paket', 'Membership ${order.plan.name}'),
@@ -1162,22 +1165,29 @@ class MembershipSuccessScreen extends StatelessWidget {
                     if (cur?.startDate != null) kv('Mulai', fmtDate.format(cur!.startDate!)),
                     if (cur?.endDate != null) kv('Berakhir', fmtDate.format(cur!.endDate!)),
                   ]),
+                  ),
                 ),
                 const SizedBox(height: 18),
-                RedButton('Lihat Membership', onPressed: () {
-                  final nav = Navigator.of(context);
-                  nav.popUntil((r) => r.isFirst);
-                  nav.push(MaterialPageRoute(
-                      settings: const RouteSettings(name: 'membership'), builder: (_) => const MembershipScreen()));
-                }),
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      app.requestTab(0);
-                      Navigator.of(context).popUntil((r) => r.isFirst);
-                    },
-                    child: const Text('Kembali ke Beranda'),
-                  ),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 1050),
+                  dy: 18,
+                  child: Column(children: [
+                    RedButton('Lihat Membership', onPressed: () {
+                      final nav = Navigator.of(context);
+                      nav.popUntil((r) => r.isFirst);
+                      nav.push(MaterialPageRoute(
+                          settings: const RouteSettings(name: 'membership'), builder: (_) => const MembershipScreen()));
+                    }),
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          app.requestTab(0);
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                        },
+                        child: const Text('Kembali ke Beranda'),
+                      ),
+                    ),
+                  ]),
                 ),
               ],
             ),

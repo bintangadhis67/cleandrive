@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../data/repository.dart';
 import '../../widgets/widgets.dart';
 import 'help.dart';
+import 'profile_screens.dart';
 
 // ---------- PENGATURAN ----------
 // Pengaturan notifikasi tersimpan di memori (belum ada penyimpanan permanen / backend).
@@ -17,44 +18,32 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   static bool _orders = true, _promo = true, _coins = true;
 
-  void editProfile(BuildContext context) {
-    final name = TextEditingController(text: app.user);
-    final phone = TextEditingController(text: app.phone);
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit profil'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Nama lengkap')),
-              const SizedBox(height: 12),
-              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'No. HP')),
-            ]),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            onPressed: () async {
-              if (name.text.trim().isEmpty) return;
-              final ok = await guard(ctx, () async {
-                await app.updateProfile(name.text.trim(), phone.text.trim());
-                return true;
-              });
-              if (ok == true && ctx.mounted) {
+  // Edit Profil memakai halaman yang sama dengan tab Akun agar tampilannya seragam.
+  void editProfile(BuildContext context) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()));
+
+  // Dialog konfirmasi keluar (sama dengan tab Akun). Halaman Pengaturan ditutup lebih dulu
+  // agar tidak tertinggal di atas halaman Masuk.
+  void _logout(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.logout_rounded, color: kRed, size: 30),
+          title: const Text('Keluar dari akun?'),
+          content: const Text('Kamu perlu masuk lagi untuk melihat pesanan dan Coins-mu.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () {
                 Navigator.pop(ctx);
-                if (context.mounted) toast(context, 'Profil diperbarui');
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-  }
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                app.logout();
+              },
+              child: const Text('Keluar'),
+            ),
+          ],
+        ),
+      );
 
   void changePassword(BuildContext context) {
     final oldC = TextEditingController(), newC = TextEditingController(), conC = TextEditingController();
@@ -159,8 +148,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 sec('Lainnya'),
                 Panel(
                   padding: EdgeInsets.zero,
-                  child: _tile(Icons.shield_outlined, 'Kebijakan Privasi',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
+                  child: Column(children: [
+                    _tile(Icons.shield_outlined, 'Kebijakan Privasi',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.logout_rounded, color: kRed),
+                      title: const Text('Keluar Akun', style: TextStyle(fontWeight: FontWeight.w600, color: kRed)),
+                      subtitle: const Text('Keluar dari akun ini', style: TextStyle(color: kMuted, fontSize: 12.5)),
+                      onTap: () => _logout(context),
+                    ),
+                  ]),
                 ),
               ],
             ),
