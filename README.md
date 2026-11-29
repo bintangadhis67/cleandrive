@@ -14,8 +14,8 @@ Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, 
 |-------|--------|
 | Splash beranimasi, daftar, dan masuk (token Sanctum, sesi dipulihkan otomatis) | Selesai |
 | Beranda: sapaan berbeda untuk pengguna baru dan pengguna lama, kartu Coins dan Membership, akses cepat, outlet terdekat | Selesai |
-| Garasi kendaraan (motor/mobil), plat ganda ditolak | Selesai |
-| Booking cuci (Express, Reguler, Detailing) dan ganti oli, maksimal 3 booking per jam, estimasi selesai | Selesai |
+| Garasi kendaraan (motor/mobil), plat ganda ditolak | Disembunyikan (lihat catatan di bawah) |
+| Booking cuci (Express, Reguler, Detailing) dan ganti oli: pilih jenis kendaraan (Motor/Mobil), isi plat nomor, pilih jam (maksimal 3 booking per jam), estimasi selesai | Selesai |
 | Pembayaran QRIS dan e-wallet (GoPay, OVO, DANA, ShopeePay, Livin') dengan batas waktu 10 menit | Selesai |
 | Tiket QR, pelacakan antrean empat tahap, pembatalan, dan bukti pesanan PDF | Selesai |
 | Ulasan dan rating setelah pesanan selesai | Selesai |
@@ -75,7 +75,7 @@ cleandrive/
 │   ├── data/            Repository, ApiRepository, MockRepository
 │   ├── models/          model data
 │   ├── screens/         auth, home, orders, payment, shop, rewards,
-│   │                    profile, garage, outlet, notifications, admin
+│   │                    profile, garage (disembunyikan), outlet, notifications, admin
 │   ├── widgets/         komponen bersama dan animasi (motion.dart)
 │   └── main.dart
 ├── assets/              gambar dan ilustrasi
@@ -154,6 +154,24 @@ PHPUnit sudah terpasang, tetapi folder `backend/tests` saat ini baru berisi cont
 - `docs/SKRIP-DEMO.md`: urutan langkah untuk demo aplikasi.
 - `docs/PANDUAN-ANIMASI.md`: komponen animasi dan cara memakainya.
 
+## Fitur Garasi Kendaraan (tidak dipakai)
+
+Fitur **Garasi Kendaraan** sudah dibuat di awal pengembangan, tetapi **tidak dipakai dan disembunyikan dari antarmuka**. Alasannya:
+
+- Booking sudah memadai tanpa garasi. Pelanggan memilih jenis kendaraan (Motor atau Mobil) dan mengisi plat nomor langsung di halaman Booking.
+- Garasi yang menyimpan data kendaraan hanya mengurangi pengetikan plat satu kali, sehingga manfaatnya kecil.
+- Kode garasi saling terhubung dengan banyak bagian (model, repository, state aplikasi, backend, dan basis data). Menghapusnya berisiko merusak alur yang sudah berjalan, sehingga dipilih menyembunyikannya.
+
+Yang **masih ada di kode** (tetapi tidak muncul di menu pengguna):
+
+| Bagian | Keterangan |
+|--------|------------|
+| Flutter | `lib/screens/garage/garage.dart`, serta penyimpanan daftar kendaraan pada `AppState` dan Repository |
+| Backend | `GarageController`, model `Vehicle`, dan rute `/garage` pada `routes/api.php` |
+| Basis data | Tabel `vehicles` (jenis, merek, model, tahun, warna, plat) |
+
+Fitur ini **tidak dihitung sebagai fitur aktif** dan tidak termasuk dalam pengujian maupun demo. Pilihan "Pilih dari garasi" pada halaman Booking sudah dihilangkan dari tampilan. Jika kelak ingin diaktifkan kembali, cukup menampilkan kembali menu dan pilihan tersebut; sebaiknya disederhanakan menjadi jenis kendaraan dan plat nomor saja.
+
 ## Catatan teknis dan batasan
 
 - Pembayaran masih sandbox (`config('cleandrive.sandbox')`). Pembayaran sungguhan membutuhkan payment gateway (misalnya Midtrans atau Xendit) dan webhook.
@@ -161,6 +179,7 @@ PHPUnit sudah terpasang, tetapi folder `backend/tests` saat ini baru berisi cont
 - Status antrean, notifikasi, dan pembayaran diperbarui secara berkala (polling), bukan notifikasi dorong.
 - `route:cache` belum dapat dipakai karena dua rute (health dan login) memakai closure.
 - Sebelum dipasang online: ganti password admin bawaan, set `APP_DEBUG=false`, gunakan HTTPS (hapus `usesCleartextTraffic`), batasi CORS, dan atur masa berlaku token.
+- Fitur Garasi Kendaraan disembunyikan (lihat bagian di atas).
 - Belum tersedia: lupa password, verifikasi email, notifikasi dorong, tambah paket cuci dari admin, dan balasan ulasan.
 
 ---

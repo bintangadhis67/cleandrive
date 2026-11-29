@@ -23,7 +23,7 @@ return [
         'gopay' => 1500000,
         'ovo' => 2000000,
         'dana' => 1000000,
-        'shopeepay' => 800000,
+        'shopeepay' => 10000,     // sengaja kecil untuk uji "saldo tidak cukup"
         'livin' => 3000000,
     ],
 
