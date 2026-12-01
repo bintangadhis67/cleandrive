@@ -404,6 +404,7 @@ class Booking {
   String? trx;
   Review? review;
   int queuePosition;
+  int? queueNo; // nomor antrean harian (mulai 1 tiap hari), null untuk pembelian toko
 
   Booking({
     required this.id,
@@ -433,7 +434,11 @@ class Booking {
     this.trx,
     this.review,
     this.queuePosition = 0,
+    this.queueNo,
   });
+
+  /// Nomor antrean harian untuk tampilan, mis. "A-003". Null bila pesanan tidak bernomor.
+  String? get queueLabel => queueNo == null ? null : 'A-${queueNo.toString().padLeft(3, '0')}';
 
   int get total => price - discount - memberDiscount - coinDiscount;
   int get itemCount => items.fold(0, (s, l) => s + l.qty);
@@ -486,6 +491,7 @@ class Booking {
         trx: j['trx'] as String?,
         review: j['review'] == null ? null : Review.fromJson(j['review'] as Map<String, dynamic>),
         queuePosition: _i(j['queue_position'] ?? 0),
+        queueNo: j['queue_no'] == null ? null : _i(j['queue_no']),
       );
 }
 

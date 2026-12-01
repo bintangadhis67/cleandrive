@@ -489,6 +489,7 @@ class _DetailScreenState extends State<DetailScreen> {
         pw.Text('CleanDrive - Bukti Transaksi', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
         pw.Divider(),
         pw.Text('Kode: ${b.code}'),
+        if (b.queueLabel != null) pw.Text('No. Antrean: ${b.queueLabel}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
         pw.Text('Pemilik: ${b.owner}'),
         if (!b.pack.isShop) pw.Text('Kendaraan: ${b.vehicle.label} (${b.plate})'),
         pw.Text('Layanan: ${b.pack.title}'),
@@ -582,6 +583,18 @@ class _DetailScreenState extends State<DetailScreen> {
           ]),
           style: const TextStyle(fontSize: 14),
         ),
+        if (b.queueLabel != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(color: kRwBg, borderRadius: BorderRadius.circular(14)),
+              child: Text.rich(TextSpan(children: [
+                const TextSpan(text: 'No. Antrean  ', style: TextStyle(color: kRwSub, fontSize: 13)),
+                TextSpan(text: b.queueLabel, style: const TextStyle(color: kRwNavy, fontWeight: FontWeight.w800, fontSize: 18)),
+              ])),
+            ),
+          ),
         if (b.active && b.queuePosition > 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -608,6 +621,7 @@ class _DetailScreenState extends State<DetailScreen> {
         rwCardTitle(shop ? 'Rincian Pembelian' : 'Rincian Pesanan', bottom: 6),
         rwDivider(v: 6),
         rwKv(shop ? 'No. Pembelian' : 'No. Pesanan', '#${b.id}'),
+        if (b.queueLabel != null) rwKv('No. Antrean', b.queueLabel!, bold: true, valueColor: kRwNavy),
         rwKv('Lokasi', '${kOutlet.name}, ${kOutlet.shortAddress}'),
         if (!shop) rwKv('Kendaraan', '${b.vehicle.label} • ${b.plate}'),
         rwKv(shop ? 'Jenis' : (b.pack.isOil ? 'Layanan' : 'Paket'), b.pack.title),

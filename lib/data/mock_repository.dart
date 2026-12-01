@@ -477,6 +477,19 @@ class MockRepository implements Repository {
       code = v.code;
     }
     final b = _make(_u, vehicle, pack, plate, when, discount, code, items: items);
+    if (!pack.isShop) {
+      // Nomor antrean harian (mode demo): urut per tanggal slot, pembatalan tidak memakai ulang nomor.
+      b.queueNo = _bookings
+              .where((o) =>
+                  o.id != b.id &&
+                  !o.pack.isShop &&
+                  o.queueNo != null &&
+                  o.slot.year == b.slot.year &&
+                  o.slot.month == b.slot.month &&
+                  o.slot.day == b.slot.day)
+              .fold<int>(0, (m, o) => o.queueNo! > m ? o.queueNo! : m) +
+          1;
+    }
     // Diskon membership aktif untuk jasa layanan (bukan produk toko). Dihitung di sisi server.
     final mem = _userMembership(_u.email);
     if (useFreeWash && mem != null) {

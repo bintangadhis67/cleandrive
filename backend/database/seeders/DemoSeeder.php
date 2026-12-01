@@ -68,6 +68,8 @@ class DemoSeeder extends Seeder
                 'package' => $pack,
                 'slot' => $slot,
                 'est_finish' => (clone $slot)->addMinutes((int) $wp->minutes),
+                'queue_date' => $slot->toDateString(),
+                'queue_no' => \App\Services\QueueNumberService::next($slot),
                 'price' => $price,
                 'status' => $status,
                 'verified' => $status >= 1,

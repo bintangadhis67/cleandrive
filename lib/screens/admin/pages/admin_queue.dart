@@ -137,6 +137,7 @@ class _QueueCard extends StatelessWidget {
           QBadge(b),
           PayChip(b),
           StatusBadge(b.verified ? 'Tiket terverifikasi' : 'Belum diverifikasi', b.verified ? kGreen : kMuted),
+          if (b.queueLabel != null) StatusBadge('No. ${b.queueLabel}', kNavy),
           if (b.queuePosition > 0) StatusBadge('Antrean #${b.queuePosition}', kBlue),
         ]),
         const SizedBox(height: 10),

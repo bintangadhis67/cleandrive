@@ -557,6 +557,7 @@ class _ConfirmOrderScreenState extends State<ConfirmOrderScreen> {
       toast(context, 'Cuci gratis membership dipakai. Pesananmu sudah aktif.');
       nav.push(MaterialPageRoute(builder: (_) => DetailScreen(id: b.id)));
     } else {
+      if (b.queueLabel != null) toast(context, 'Pesanan dibuat. No. antrean kamu ${b.queueLabel}.');
       nav.push(MaterialPageRoute(builder: (_) => PaymentMethodScreen(bookingId: b.id)));
     }
   }

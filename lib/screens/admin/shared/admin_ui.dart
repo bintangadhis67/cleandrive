@@ -623,6 +623,7 @@ Future<void> showBookingDetail(BuildContext context, Booking b) => showDialog<vo
               Wrap(spacing: 8, runSpacing: 6, children: [QBadge(b), PayChip(b)]),
               const SizedBox(height: 10),
               kv('Pelanggan', b.owner),
+              if (b.queueLabel != null) kv('No. antrean', b.queueLabel!, bold: true),
               kv('Layanan', b.pack.title),
               if (!b.pack.isShop) kv('Kendaraan', '${b.vehicle.label} • ${b.plate}'),
               kv('Jadwal', fmtDateTime.format(b.slot)),

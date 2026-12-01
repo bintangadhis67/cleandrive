@@ -101,6 +101,8 @@ class BookingService
         return DB::transaction(function () use ($user, $pack, $isShop, $plate, $voucherCode, $useFree, $lines, $now, $slot, $vehicle, $products) {
             // ---- kapasitas slot (dikunci supaya dua orang tidak merebut slot terakhir bersamaan) ----
             $ahead = 0;
+            $queueNo = null;
+            $queueDate = null;
             if (! $isShop) {
                 $shopNames = WashPackage::where('kind', 'shop')->pluck('name')->all();
                 $taken = Booking::where('cancelled', false)
@@ -112,6 +114,10 @@ class BookingService
                     throw new ApiException('Slot jam '.$slot->format('H:i').' sudah penuh.');
                 }
                 $ahead = $taken;
+
+                // ---- nomor antrean harian (mulai 1 tiap tanggal slot) ----
+                $queueDate = $slot->toDateString();
+                $queueNo = QueueNumberService::next($slot);
             }
 
             // ---- cuci gratis membership ----
@@ -209,6 +215,8 @@ class BookingService
                 'package' => $pack->name,
                 'slot' => $slot,
                 'est_finish' => $slot->copy()->addMinutes($pack->minutes + $ahead * (int) config('cleandrive.queue_extra_minutes')),
+                'queue_date' => $queueDate,
+                'queue_no' => $queueNo,
                 'price' => $price,
                 'discount' => $discount,
                 'member_discount' => $memberDiscount,
@@ -260,7 +268,7 @@ class BookingService
             );
 
             return $b->fresh(['items', 'review', 'user']);
-        });
+        }, 3); // dicoba ulang otomatis (maks 3x) bila terjadi deadlock saat dua pesanan bersamaan
     }
 
     public function cancel(Booking $booking): Booking

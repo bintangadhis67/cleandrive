@@ -449,6 +449,14 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
             Expanded(child: Text(fmtDateTime.format(b.slot), style: const TextStyle(fontSize: 13, color: kRwText))),
             Text(b.total <= 0 ? 'Gratis' : rp(b.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: kRwNavy)),
           ]),
+          if (b.queueLabel != null) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              const Icon(Icons.confirmation_number_rounded, size: 17, color: kRwNavy),
+              const SizedBox(width: 6),
+              Text('No. Antrean ${b.queueLabel}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRwNavy)),
+            ]),
+          ],
           if (b.active && b.queuePosition > 0) ...[
             const SizedBox(height: 6),
             Row(children: [

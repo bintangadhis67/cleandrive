@@ -76,6 +76,7 @@ class Presenter
             'package' => $b->package,
             'slot' => self::dt($b->slot),
             'est_finish' => self::dt($b->est_finish),
+            'queue_no' => $b->queue_no === null ? null : (int) $b->queue_no,
             'price' => (int) $b->price,
             'discount' => (int) $b->discount,
             'member_discount' => (int) $b->member_discount,
