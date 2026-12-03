@@ -79,6 +79,7 @@ class AdminDashboard extends StatefulWidget {
 
 class _AdminDashboardState extends State<AdminDashboard> {
   int _months = 6;
+  RevenueCat _cat = RevenueCat.all;
 
   String _greet() {
     final h = DateTime.now().hour;
@@ -182,7 +183,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _revenueCard(List<Booking> all) {
-    final data = monthlyRevenue(all, _months);
+    final data = monthlyRevenue(all, _months, cat: _cat);
     final fmt = DateFormat('MMM', 'id_ID');
     return AdminCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -195,10 +196,59 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onChanged: (v) => setState(() => _months = v),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        PillBar(
+          labels: [for (final c in RevenueCat.values) c.label],
+          index: _cat.index,
+          onChanged: (i) => setState(() => _cat = RevenueCat.values[i]),
+        ),
+        const SizedBox(height: 12),
         RevenueLineChart(values: [for (final m in data) m.amount.toDouble()], labels: [for (final m in data) fmt.format(m.month)]),
-        const SizedBox(height: 6),
-        const Text('Dari pesanan yang sudah selesai dan lunas.', style: TextStyle(color: kMuted, fontSize: 11.5)),
+        const SizedBox(height: 10),
+        _revenueSplit(all),
+        const SizedBox(height: 8),
+        const Text('Dari pesanan yang sudah selesai dan lunas. Tidak termasuk pendapatan Membership (lihat menu Membership).',
+            style: TextStyle(color: kMuted, fontSize: 11.5)),
+      ]),
+    );
+  }
+
+  /// Rincian pendapatan per kategori untuk periode yang sama dengan grafik.
+  Widget _revenueSplit(List<Booking> all) {
+    const cats = [RevenueCat.wash, RevenueCat.oil, RevenueCat.shop];
+    const colors = [kBlue, kNavy, kMuted];
+    final amounts = [
+      for (final c in cats) monthlyRevenue(all, _months, cat: c).fold<int>(0, (s, m) => s + m.amount),
+    ];
+    final total = amounts.fold<int>(0, (s, a) => s + a);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kCardLine)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('Rincian $_months bulan terakhir', style: const TextStyle(fontSize: 12, color: kMuted))),
+          Text('Total ${rp(total)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kNavy)),
+        ]),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = 0; i < cats.length; i++)
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: colors[i], shape: BoxShape.circle)),
+                  const SizedBox(width: 6),
+                  Text(cats[i].label, style: const TextStyle(fontSize: 12, color: kMuted)),
+                ]),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(rp(amounts[i]), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kNavy)),
+                ),
+                Text('${fmtPct(total == 0 ? 0 : amounts[i] / total * 100)}%', style: const TextStyle(fontSize: 11.5, color: kMuted)),
+              ]),
+            ),
+        ]),
       ]),
     );
   }
@@ -239,7 +289,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               : Column(children: [Center(child: donut), const SizedBox(height: 12), legend]),
         ),
         const SizedBox(height: 8),
-        const Text('* Persentase dari total pesanan', style: TextStyle(color: kMuted, fontSize: 11)),
+        const Text('* Persentase dari total pesanan (layanan dan Toko)', style: TextStyle(color: kMuted, fontSize: 11)),
       ]),
     );
   }

@@ -67,13 +67,45 @@ class MonthRevenue {
   const MonthRevenue(this.month, this.amount);
 }
 
-List<MonthRevenue> monthlyRevenue(Iterable<Booking> list, int months) {
+/// Kategori pendapatan: layanan cuci (termasuk Detailing), jasa ganti oli, dan pembelian Toko.
+enum RevenueCat { all, wash, oil, shop }
+
+extension RevenueCatLabel on RevenueCat {
+  String get label {
+    switch (this) {
+      case RevenueCat.all:
+        return 'Semua';
+      case RevenueCat.wash:
+        return 'Cuci';
+      case RevenueCat.oil:
+        return 'Ganti Oli';
+      case RevenueCat.shop:
+        return 'Toko';
+    }
+  }
+}
+
+/// Apakah pesanan termasuk kategori yang dipilih. Pembelian Toko dikenali dari jenis paketnya, bukan dari nama.
+bool inRevenueCat(Booking b, RevenueCat cat) {
+  switch (cat) {
+    case RevenueCat.all:
+      return true;
+    case RevenueCat.wash:
+      return !b.pack.isOil && !b.pack.isShop;
+    case RevenueCat.oil:
+      return b.pack.isOil;
+    case RevenueCat.shop:
+      return b.pack.isShop;
+  }
+}
+
+List<MonthRevenue> monthlyRevenue(Iterable<Booking> list, int months, {RevenueCat cat = RevenueCat.all}) {
   final now = DateTime.now();
   final out = <MonthRevenue>[];
   for (var i = months - 1; i >= 0; i--) {
     final m = DateTime(now.year, now.month - i, 1);
     final sum = list
-        .where((b) => !b.cancelled && b.status >= 3 && b.paid && b.slot.year == m.year && b.slot.month == m.month)
+        .where((b) => !b.cancelled && b.status >= 3 && b.paid && inRevenueCat(b, cat) && b.slot.year == m.year && b.slot.month == m.month)
         .fold<int>(0, (s, b) => s + b.total);
     out.add(MonthRevenue(m, sum));
   }
