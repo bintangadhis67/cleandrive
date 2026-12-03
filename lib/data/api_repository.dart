@@ -567,6 +567,10 @@ class ApiRepository implements Repository {
       memberTx: [
         for (final e in _maps(j['member_tx'])) AdminMemberTx(e['customer'] as String, _memberTx(_obj(e['tx']))),
       ],
+      memberMonths: {
+        for (final e in _maps(j['member_revenue'])) (e['month'] as String): _int(e['amount']),
+      },
+      memberTotal: j['member_total'] == null ? 0 : _int(j['member_total']),
       activities: [
         for (final e in _maps(j['activities']))
           AdminActivity(

@@ -39,7 +39,7 @@ class Trend {
   const Trend(this.up, this.text);
 }
 
-Trend? weeklyTrend(Iterable<Booking> list, num Function(Booking) value) {
+Trend? weeklyTrend(Iterable<Booking> list, num Function(Booking) value, {Iterable<AdminMemberTx> member = const []}) {
   final today = dayOf(DateTime.now());
   final startThis = today.subtract(const Duration(days: 6));
   final startPrev = today.subtract(const Duration(days: 13));
@@ -52,8 +52,17 @@ Trend? weeklyTrend(Iterable<Booking> list, num Function(Booking) value) {
       prev += value(b);
     }
   }
+  for (final m in member) {
+    final d = m.tx.createdAt;
+    final v = m.tx.refund ? -m.tx.amount : m.tx.amount;
+    if (!d.isBefore(startThis) && d.isBefore(end)) {
+      now += v;
+    } else if (!d.isBefore(startPrev) && d.isBefore(startThis)) {
+      prev += v;
+    }
+  }
   if (now == 0 && prev == 0) return null;
-  if (prev == 0) return const Trend(true, 'Baru minggu ini');
+  if (prev <= 0) return const Trend(true, 'Baru minggu ini');
   final pct = (now - prev) / prev * 100;
   return Trend(pct >= 0, '${fmtPct(pct.abs())}% dari minggu lalu');
 }
@@ -67,8 +76,8 @@ class MonthRevenue {
   const MonthRevenue(this.month, this.amount);
 }
 
-/// Kategori pendapatan: layanan cuci (termasuk Detailing), jasa ganti oli, dan pembelian Toko.
-enum RevenueCat { all, wash, oil, shop }
+/// Kategori pendapatan: layanan cuci (termasuk Detailing), jasa ganti oli, pembelian Toko, dan Membership.
+enum RevenueCat { all, wash, oil, shop, member }
 
 extension RevenueCatLabel on RevenueCat {
   String get label {
@@ -81,9 +90,14 @@ extension RevenueCatLabel on RevenueCat {
         return 'Ganti Oli';
       case RevenueCat.shop:
         return 'Toko';
+      case RevenueCat.member:
+        return 'Membership';
     }
   }
 }
+
+/// Kunci bulan 'YYYY-MM', sama dengan format yang dikirim backend untuk pendapatan membership.
+String monthKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
 /// Apakah pesanan termasuk kategori yang dipilih. Pembelian Toko dikenali dari jenis paketnya, bukan dari nama.
 bool inRevenueCat(Booking b, RevenueCat cat) {
@@ -96,17 +110,21 @@ bool inRevenueCat(Booking b, RevenueCat cat) {
       return b.pack.isOil;
     case RevenueCat.shop:
       return b.pack.isShop;
+    case RevenueCat.member:
+      return false; // membership bukan pesanan, datang dari transaksi membership
   }
 }
 
-List<MonthRevenue> monthlyRevenue(Iterable<Booking> list, int months, {RevenueCat cat = RevenueCat.all}) {
+/// [member] = pendapatan membership bersih per bulan ('YYYY-MM' -> Rp), dari AdminOverview.memberMonths.
+List<MonthRevenue> monthlyRevenue(Iterable<Booking> list, int months, {RevenueCat cat = RevenueCat.all, Map<String, int> member = const {}}) {
   final now = DateTime.now();
   final out = <MonthRevenue>[];
   for (var i = months - 1; i >= 0; i--) {
     final m = DateTime(now.year, now.month - i, 1);
-    final sum = list
+    var sum = list
         .where((b) => !b.cancelled && b.status >= 3 && b.paid && inRevenueCat(b, cat) && b.slot.year == m.year && b.slot.month == m.month)
         .fold<int>(0, (s, b) => s + b.total);
+    if (cat == RevenueCat.all || cat == RevenueCat.member) sum += member[monthKey(m)] ?? 0;
     out.add(MonthRevenue(m, sum));
   }
   return out;

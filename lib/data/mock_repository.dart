@@ -1328,11 +1328,24 @@ class MockRepository implements Repository {
         for (final t in e.value) AdminMemberTx(nameOf[e.key] ?? e.key, t),
     ]..sort((a, b) => b.tx.createdAt.compareTo(a.tx.createdAt));
 
+    final memberMonths = <String, int>{};
+    var memberTotal = 0;
+    for (final list in _mTx.values) {
+      for (final t in list) {
+        final net = t.refund ? -t.amount : t.amount;
+        final key = '${t.createdAt.year}-${t.createdAt.month.toString().padLeft(2, '0')}';
+        memberMonths[key] = (memberMonths[key] ?? 0) + net;
+        memberTotal += net;
+      }
+    }
+
     return AdminOverview(
       customers: customers,
       coins: AdminCoinStats(circulating: circulating, checkinsToday: checkinsToday, redeemCount: redeemCount, redeemedCoins: redeemed),
       coinRows: coinRows,
       memberTx: memberTx,
+      memberMonths: memberMonths,
+      memberTotal: memberTotal,
       activities: acts.take(40).toList(),
     );
   }

@@ -125,12 +125,18 @@ class AdminOverview {
   final AdminCoinStats coins;
   final List<AdminCoinRow> coinRows;
   final List<AdminMemberTx> memberTx;
+
+  /// Pendapatan membership bersih (setelah pengembalian dana): per bulan ('YYYY-MM') dan total seluruh waktu.
+  final Map<String, int> memberMonths;
+  final int memberTotal;
   final List<AdminActivity> activities;
   const AdminOverview({
     this.customers = const [],
     this.coins = const AdminCoinStats(),
     this.coinRows = const [],
     this.memberTx = const [],
+    this.memberMonths = const {},
+    this.memberTotal = 0,
     this.activities = const [],
   });
 }

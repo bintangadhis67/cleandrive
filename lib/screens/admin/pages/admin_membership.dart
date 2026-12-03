@@ -196,7 +196,7 @@ class _AdminMembershipPageState extends State<AdminMembershipPage> {
         }
         final active = counts.values.fold<int>(0, (s, v) => s + v);
         final inactive = ov.customers.where((c) => c.membership != null && !c.hasActiveMembership).length;
-        final revenue = ov.memberTx.fold<int>(0, (s, r) => s + (r.tx.refund ? -r.tx.amount : r.tx.amount));
+        final revenue = ov.memberTotal; // dihitung server dari seluruh transaksi (daftar riwayat dibatasi 200 baris)
         Widget content = switch (_tab) {
           0 => _customers(ov),
           1 => _plans(context),

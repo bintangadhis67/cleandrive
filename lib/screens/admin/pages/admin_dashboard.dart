@@ -127,11 +127,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Widget _stats(List<Booking> all) {
     final done = all.where((b) => !b.cancelled && b.status >= 3).toList();
     final paidDone = done.where((b) => b.paid).toList();
-    final revenue = paidDone.fold<int>(0, (s, b) => s + b.total);
+    final ov = adminData.overview;
+    final revenue = paidDone.fold<int>(0, (s, b) => s + b.total) + (ov?.memberTotal ?? 0);
     final r = app.rating;
     return StatGrid([
       _StatCard(icon: Icons.shopping_bag_outlined, color: kRed, label: 'Total Pesanan', value: fmtNum(all.length), trend: weeklyTrend(all, (_) => 1)),
-      _StatCard(icon: Icons.payments_outlined, color: kGreen, label: 'Pendapatan', value: rp(revenue), trend: weeklyTrend(paidDone, (b) => b.total)),
+      _StatCard(icon: Icons.payments_outlined, color: kGreen, label: 'Pendapatan', value: rp(revenue), trend: weeklyTrend(paidDone, (b) => b.total, member: ov?.memberTx ?? const [])),
       _StatCard(icon: Icons.task_alt_rounded, color: kBlue, label: 'Pesanan Selesai', value: fmtNum(done.length), trend: weeklyTrend(done, (_) => 1)),
       _StatCard(
         icon: Icons.star_outline_rounded,
@@ -183,7 +184,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _revenueCard(List<Booking> all) {
-    final data = monthlyRevenue(all, _months, cat: _cat);
+    final member = adminData.overview?.memberMonths ?? const <String, int>{};
+    final data = monthlyRevenue(all, _months, cat: _cat, member: member);
     final fmt = DateFormat('MMM', 'id_ID');
     return AdminCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -203,11 +205,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
           onChanged: (i) => setState(() => _cat = RevenueCat.values[i]),
         ),
         const SizedBox(height: 12),
-        RevenueLineChart(values: [for (final m in data) m.amount.toDouble()], labels: [for (final m in data) fmt.format(m.month)]),
+        // Garis grafik tidak menggambar nilai negatif (mis. bulan dengan pengembalian dana besar), jadi dibatasi minimal 0.
+        RevenueLineChart(values: [for (final m in data) m.amount < 0 ? 0.0 : m.amount.toDouble()], labels: [for (final m in data) fmt.format(m.month)]),
         const SizedBox(height: 10),
         _revenueSplit(all),
         const SizedBox(height: 8),
-        const Text('Dari pesanan yang sudah selesai dan lunas. Tidak termasuk pendapatan Membership (lihat menu Membership).',
+        const Text('Dari pesanan yang sudah selesai dan lunas, ditambah pembelian Membership (bersih setelah pengembalian dana).',
             style: TextStyle(color: kMuted, fontSize: 11.5)),
       ]),
     );
@@ -215,10 +218,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   /// Rincian pendapatan per kategori untuk periode yang sama dengan grafik.
   Widget _revenueSplit(List<Booking> all) {
-    const cats = [RevenueCat.wash, RevenueCat.oil, RevenueCat.shop];
-    const colors = [kBlue, kNavy, kMuted];
+    const cats = [RevenueCat.wash, RevenueCat.oil, RevenueCat.shop, RevenueCat.member];
+    const colors = [kBlue, kNavy, kMuted, kGreen];
+    final member = adminData.overview?.memberMonths ?? const <String, int>{};
     final amounts = [
-      for (final c in cats) monthlyRevenue(all, _months, cat: c).fold<int>(0, (s, m) => s + m.amount),
+      for (final c in cats) monthlyRevenue(all, _months, cat: c, member: member).fold<int>(0, (s, m) => s + m.amount),
     ];
     final total = amounts.fold<int>(0, (s, a) => s + a);
     return Container(

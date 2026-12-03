@@ -149,6 +149,18 @@ class AdminService
             ->orderByDesc('created_at')->orderByDesc('id')->limit(200)->get();
         $memberTx = MembershipTransaction::with('user:id,name')
             ->orderByDesc('created_at')->orderByDesc('id')->limit(200)->get();
+        // Pendapatan membership untuk dashboard: bersih setelah pengembalian dana.
+        // Per bulan (13 bulan terakhir) dan total seluruh waktu, dihitung dari database (tidak dibatasi 200 baris).
+        $memberRevenue = MembershipTransaction::where('created_at', '>=', now()->startOfMonth()->subMonths(12))
+            ->get(['amount', 'refund', 'created_at'])
+            ->groupBy(fn (MembershipTransaction $t) => $t->created_at->format('Y-m'))
+            ->map(fn ($rows, $ym) => [
+                'month' => (string) $ym,
+                'amount' => (int) $rows->sum(fn (MembershipTransaction $t) => $t->refund ? -$t->amount : $t->amount),
+            ])
+            ->values()->all();
+        $memberTotal = (int) MembershipTransaction::where('refund', false)->sum('amount')
+            - (int) MembershipTransaction::where('refund', true)->sum('amount');
         $recent = Booking::with('user:id,name')->orderByDesc('id')->limit(200)->get();
 
         $acts = [];
@@ -184,6 +196,8 @@ class AdminService
             'coins' => $stats,
             'coin_rows' => $entries->map(fn (CoinEntry $e) => ['customer' => $e->user?->name ?? '', 'entry' => Presenter::coinEntry($e)])->values()->all(),
             'member_tx' => $memberTx->map(fn (MembershipTransaction $t) => ['customer' => $t->user?->name ?? '', 'tx' => Presenter::membershipTx($t)])->values()->all(),
+            'member_revenue' => $memberRevenue,
+            'member_total' => $memberTotal,
             'activities' => $activities,
         ];
     }
