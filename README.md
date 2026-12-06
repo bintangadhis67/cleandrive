@@ -2,9 +2,21 @@
 
 **Aplikasi Mobile Booking dan Pelacakan Antrean Cuci Kendaraan** *Drive Cleaner, Go Further.*
 
-Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, iOS, dan web) terhubung ke backend Laravel REST API dengan basis data MySQL. Pelanggan dapat memesan cuci atau ganti oli, memilih jam kedatangan, membayar, lalu memantau antrean lewat tiket QR. Tersedia juga Toko, voucher, program hadiah **Coins**, **Membership** berjenjang, dan panel admin untuk operasional outlet.
+Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, iOS, dan web) terhubung ke backend Laravel REST API dengan basis data MySQL. Pelanggan dapat memesan cuci atau ganti oli, memilih jam kedatangan, membayar, mendapat **nomor antrean harian**, lalu memantau antrean lewat tiket QR. Tersedia juga Toko, voucher, program hadiah **Coins**, **Membership** berjenjang, dan panel admin untuk operasional outlet.
+
+> Pengujian utama dilakukan di peramban Chrome, dan aplikasi juga dapat dijalankan pada emulator Android.
 
 > Pembayaran pada versi ini masih berupa **sandbox (simulasi)**. Tidak ada uang sungguhan yang dipindahkan dan tidak ada data kartu yang disimpan. Data outlet, produk, dan voucher adalah data contoh untuk pengembangan.
+
+<!--
+TANGKAPAN LAYAR (aktifkan setelah gambar ditambahkan ke folder docs/screenshots/)
+
+## Tangkapan layar
+
+| Tiket dan nomor antrean | Dashboard admin |
+|:---:|:---:|
+| ![Tiket dan nomor antrean](docs/screenshots/tiket-nomor-antrean.png) | ![Dashboard admin](docs/screenshots/dashboard-admin.png) |
+-->
 
 ## Fitur
 
@@ -14,10 +26,11 @@ Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, 
 |-------|--------|
 | Splash beranimasi, daftar, dan masuk (token Sanctum, sesi dipulihkan otomatis) | Selesai |
 | Beranda: sapaan berbeda untuk pengguna baru dan pengguna lama, kartu Coins dan Membership, akses cepat, outlet terdekat | Selesai |
-| Garasi kendaraan (motor/mobil), plat ganda ditolak | Disembunyikan (lihat catatan di bawah) |
+| Garasi kendaraan (motor/mobil), plat ganda ditolak | Disembunyikan (lihat bagian Garasi di bawah) |
 | Booking cuci (Express, Reguler, Detailing) dan ganti oli: pilih jenis kendaraan (Motor/Mobil), isi plat nomor, pilih jam (maksimal 3 booking per jam), estimasi selesai | Selesai |
 | Pembayaran QRIS dan e-wallet (GoPay, OVO, DANA, ShopeePay, Livin') dengan batas waktu 10 menit | Selesai |
 | Tiket QR, pelacakan antrean empat tahap, pembatalan, dan bukti pesanan PDF | Selesai |
+| **Nomor antrean harian** (A-001, A-002, dan seterusnya) yang kembali ke 1 setiap tanggal jadwal; tampil pada status pesanan, rincian, riwayat, dan bukti PDF; pembelian Toko tidak diberi nomor | Selesai |
 | Ulasan dan rating setelah pesanan selesai | Selesai |
 | Toko: makanan, minuman, dan oli (oli menurut jenis kendaraan), keranjang, dan stok | Selesai |
 | Voucher: klaim, batas klaim harian, dan voucher mingguan | Selesai |
@@ -29,8 +42,8 @@ Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, 
 
 | Fitur | Status |
 |-------|--------|
-| Dashboard ringkasan pesanan, pendapatan, dan rating | Selesai |
-| Antrean layanan dan penaikan status pesanan | Selesai |
+| Dashboard: ringkasan pesanan, rating, dan **pendapatan per kategori** (Cuci, Ganti Oli, Toko, Membership) dengan filter dan rincian nominal serta persentase untuk periode 3, 6, atau 12 bulan | Selesai |
+| Antrean layanan (menampilkan nomor antrean) dan penaikan status pesanan | Selesai |
 | Verifikasi tiket dengan mengetik kode atau memindai QR | Selesai |
 | Data pelanggan serta pesanan dan transaksi | Selesai |
 | Kelola produk (foto, stok, harga) dan harga paket | Selesai |
@@ -54,6 +67,8 @@ Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, 
 6. Verifikasi tiket hanya untuk pesanan yang sudah dibayar dan tidak dibatalkan. Pesanan yang sudah diproses tidak dapat dibatalkan.
 7. Cuci gratis membership dibatasi satu kali per minggu sesuai jatah tingkatannya.
 8. Nilai reward Coins dan tingkatan membership dapat diubah admin dan berlaku untuk transaksi berikutnya.
+9. Nomor antrean harian dimulai dari 1 pada setiap tanggal jadwal, bersifat tetap pada pesanan, tidak dipakai ulang bila pesanan dibatalkan, dan hanya diberikan pada pesanan layanan (bukan pembelian Toko). Nomor diambil di server di dalam transaksi dengan penguncian baris (tabel `queue_counters`) dan dijaga indeks unik pada pasangan `queue_date` dan `queue_no`.
+10. Pendapatan pada dashboard admin dibagi menjadi Cuci (termasuk Detailing), Ganti Oli, Toko, dan Membership. Pesanan dihitung bila sudah selesai, lunas, dan tidak dibatalkan, sedangkan pendapatan Membership dihitung bersih setelah pengembalian dana.
 
 ## Teknologi
 
@@ -61,10 +76,38 @@ Proyek aplikasi mobile untuk layanan cuci kendaraan. Aplikasi Flutter (Android, 
 |--------|-----------|
 | Aplikasi | Flutter (Dart 3.3 ke atas), `http`, `shared_preferences`, `image_picker`, `qr_flutter`, `mobile_scanner`, `pdf`, `printing`, `intl`, `google_fonts` |
 | Backend | PHP 8.3, Laravel 13, Laravel Sanctum (autentikasi token) |
-| Basis data | MySQL (Laragon), 19 tabel domain |
+| Basis data | MySQL (Laragon), 20 tabel domain |
 | Pengujian | Uji manual (`docs/UJI-MENYELURUH.md`), PHPUnit pada backend |
 
 Arsitektur aplikasi: `Screens -> AppState (ChangeNotifier) -> Repository (abstrak) -> ApiRepository | MockRepository -> REST API`. Pada backend: `Route -> Controller -> Service -> Model -> MySQL`.
+
+## Backend dan REST API
+
+Backend CleanDrive adalah **REST API** yang dibangun dengan **Laravel 13 (PHP 8.3)**. Aplikasi Flutter berkomunikasi dengannya melalui HTTP dan mengirim serta menerima data dalam format **JSON**. Semua endpoint berada di bawah awalan `/api` dan didefinisikan pada `backend/routes/api.php`.
+
+| Komponen | Yang dipakai | Fungsi |
+|----------|--------------|--------|
+| Kerangka kerja | Laravel 13 | Routing, validasi, ORM Eloquent, migrasi, dan seeder |
+| Autentikasi | Laravel Sanctum | Token bearer pada header `Authorization` setelah login |
+| Middleware | `auth:sanctum`, `EnsureAdmin`, `ForceJsonResponse`, `throttle` | Token wajib (401 bila tidak ada), endpoint admin hanya untuk admin (403 bagi pelanggan), galat selalu berbentuk JSON, dan pembatasan permintaan (registrasi dan login 10 per menit) |
+| Lapisan logika | Controller dan kelas Service | Controller hanya menerima permintaan; aturan bisnis (harga, slot, nomor antrean, Coins, membership) berada di Service |
+| Bentuk respons | Kelas Presenter | Mengubah model menjadi JSON yang dibaca Flutter |
+| Basis data | MySQL dengan transaksi dan `lockForUpdate` | Mencegah dua pesanan bersamaan mengambil slot, stok, atau nomor antrean yang sama |
+
+Kelompok endpoint utama (semua selain kelompok publik memerlukan login):
+
+| Kelompok | Contoh endpoint |
+|----------|-----------------|
+| Publik | `GET /health`, `POST /auth/register`, `POST /auth/login` |
+| Akun | `POST /auth/logout`, `GET /me`, `PUT /me`, `PUT /me/password` |
+| Katalog | `GET /catalog`, `GET /packages`, `GET /products`, `GET /rewards`, `GET /plans` |
+| Pesanan | `GET /bookings`, `GET /bookings/slots`, `POST /bookings`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/review` |
+| Pembayaran | `POST /payments`, `GET /payments/{id}`, `POST /payments/{id}/confirm` |
+| Hadiah | `GET /vouchers`, `POST /vouchers/{id}/claim`, `GET /loyalty`, `POST /loyalty/check-in` |
+| Membership | `GET /membership`, `POST /membership/purchase`, `POST /membership/cancel` |
+| Admin | Dilindungi `EnsureAdmin`; daftar lengkap ada pada `routes/api.php` |
+
+Contoh alur autentikasi: pelanggan memanggil `POST /auth/login`, server mengembalikan token, lalu aplikasi menyertakan `Authorization: Bearer <token>` pada setiap permintaan berikutnya.
 
 ## Struktur folder
 
@@ -82,7 +125,7 @@ cleandrive/
 ├── backend/             Laravel REST API
 │   ├── app/             Http/Controllers/Api, Services, Models, Support
 │   ├── config/          cleandrive.php (nilai awal aturan bisnis)
-│   ├── database/        migrations (19 tabel), seeders (data awal + demo)
+│   ├── database/        migrations (20 tabel), seeders (data awal + demo)
 │   └── routes/          api.php
 ├── docs/                DIAGRAM, UJI-MENYELURUH, SKRIP-DEMO, PANDUAN-ANIMASI
 ├── tools/               skrip pendukung
@@ -107,6 +150,8 @@ php artisan serve --host=0.0.0.0 --port=8000
 ```
 
 Pastikan pengaturan `DB_*` pada `.env` menunjuk ke database tersebut. Perintah `migrate:fresh --seed` menghapus seluruh data lalu mengisi data awal **dan data demo**.
+
+> Bila database sudah berisi data dan Anda hanya ingin menambahkan migrasi terbaru (misalnya tabel nomor antrean), jalankan `php artisan migrate` tanpa `fresh`. Cadangkan database terlebih dahulu.
 
 ### 2. Aplikasi Flutter
 
@@ -156,13 +201,9 @@ PHPUnit sudah terpasang, tetapi folder `backend/tests` saat ini baru berisi cont
 
 ## Fitur Garasi Kendaraan (tidak dipakai)
 
-Fitur **Garasi Kendaraan** sudah dibuat di awal pengembangan, tetapi **tidak dipakai dan disembunyikan dari antarmuka**. Alasannya:
+Fitur **Garasi Kendaraan** dibuat di awal pengembangan, tetapi **tidak dipakai dan disembunyikan dari antarmuka**. Booking sudah memadai tanpa garasi: pelanggan memilih jenis kendaraan (Motor atau Mobil) dan mengisi plat nomor langsung di halaman Booking, sehingga manfaat garasi kecil. Kodenya saling terhubung dengan banyak bagian, jadi dipilih menyembunyikannya, bukan menghapusnya.
 
-- Booking sudah memadai tanpa garasi. Pelanggan memilih jenis kendaraan (Motor atau Mobil) dan mengisi plat nomor langsung di halaman Booking.
-- Garasi yang menyimpan data kendaraan hanya mengurangi pengetikan plat satu kali, sehingga manfaatnya kecil.
-- Kode garasi saling terhubung dengan banyak bagian (model, repository, state aplikasi, backend, dan basis data). Menghapusnya berisiko merusak alur yang sudah berjalan, sehingga dipilih menyembunyikannya.
-
-Yang **masih ada di kode** (tetapi tidak muncul di menu pengguna):
+Yang masih ada di kode (tidak muncul di menu pengguna):
 
 | Bagian | Keterangan |
 |--------|------------|
@@ -170,16 +211,16 @@ Yang **masih ada di kode** (tetapi tidak muncul di menu pengguna):
 | Backend | `GarageController`, model `Vehicle`, dan rute `/garage` pada `routes/api.php` |
 | Basis data | Tabel `vehicles` (jenis, merek, model, tahun, warna, plat) |
 
-Fitur ini **tidak dihitung sebagai fitur aktif** dan tidak termasuk dalam pengujian maupun demo. Pilihan "Pilih dari garasi" pada halaman Booking sudah dihilangkan dari tampilan. Jika kelak ingin diaktifkan kembali, cukup menampilkan kembali menu dan pilihan tersebut; sebaiknya disederhanakan menjadi jenis kendaraan dan plat nomor saja.
+Fitur ini tidak dihitung sebagai fitur aktif dan tidak termasuk dalam pengujian maupun demo. Jika kelak ingin diaktifkan kembali, tampilkan kembali menu dan pilihan "Pilih dari garasi" pada halaman Booking, dan sebaiknya disederhanakan menjadi jenis kendaraan dan plat nomor saja.
 
 ## Catatan teknis dan batasan
 
 - Pembayaran masih sandbox (`config('cleandrive.sandbox')`). Pembayaran sungguhan membutuhkan payment gateway (misalnya Midtrans atau Xendit) dan webhook.
 - Foto produk disimpan di database (kolom MEDIUMBLOB), dikecilkan ke WebP, dan disajikan dengan ETag dan cache.
 - Status antrean, notifikasi, dan pembayaran diperbarui secara berkala (polling), bukan notifikasi dorong.
+- Perlindungan nomor antrean ganda memakai penguncian baris dan indeks unik, tetapi belum diuji dengan permintaan serentak.
 - `route:cache` belum dapat dipakai karena dua rute (health dan login) memakai closure.
 - Sebelum dipasang online: ganti password admin bawaan, set `APP_DEBUG=false`, gunakan HTTPS (hapus `usesCleartextTraffic`), batasi CORS, dan atur masa berlaku token.
-- Fitur Garasi Kendaraan disembunyikan (lihat bagian di atas).
 - Belum tersedia: lupa password, verifikasi email, notifikasi dorong, tambah paket cuci dari admin, dan balasan ulasan.
 
 ---
