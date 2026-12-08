@@ -181,6 +181,11 @@ flutter run -d chrome --release --dart-define=USE_MOCK=true
 
 Kata sandi akun demo diatur pada `backend/database/seeders/UserSeeder.php` dan hanya untuk pengujian lokal. Ganti sebelum aplikasi dipasang di server publik.
 
+### Alternatif: impor langsung dari berkas SQL
+
+Tanpa Laravel, struktur tabel dan data demo dapat diimpor dari `database/cleandrive.sql`:
+buka HeidiSQL atau phpMyAdmin, lalu jalankan berkas tersebut (File > Run SQL file).
+
 ## Pengujian
 
 ```bat

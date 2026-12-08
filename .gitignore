@@ -29,3 +29,10 @@ Thumbs.db
 *.zip
 *.bak
 *.sql
+
+# Paket pasang dan cadangan
+*.zip
+*.bak
+*.sql
+
+!database/cleandrive.sql
