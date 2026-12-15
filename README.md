@@ -183,8 +183,13 @@ Kata sandi akun demo diatur pada `backend/database/seeders/UserSeeder.php` dan h
 
 ### Alternatif: impor langsung dari berkas SQL
 
-Tanpa Laravel, struktur tabel dan data demo dapat diimpor dari `database/cleandrive.sql`:
-buka HeidiSQL atau phpMyAdmin, lalu jalankan berkas tersebut (File > Run SQL file).
+Tanpa Laravel, struktur tabel dan data demo dapat diimpor dari `database/cleandrive.sql`
+(diekspor dari HeidiSQL, MySQL 8). Berkas ini menghapus database `cleandrive` yang sudah ada
+lalu membuatnya ulang, jadi cadangkan terlebih dahulu bila perlu.
+Buka HeidiSQL atau phpMyAdmin, lalu jalankan berkas tersebut (File > Run SQL file).
+
+Angka pendapatan pada laporan dan jurnal dihitung dari data per 3 Desember 2026.
+Berkas ini berisi data yang lebih baru, sehingga angka di dashboard lebih besar.
 
 ## Pengujian
 
